@@ -7,11 +7,15 @@ There are two separate problems in the code below.
 """
 from __future__ import annotations
 
+import zlib
+
 
 def shard_key(parcel_id: str) -> str:
     # parcel ids look like "HCM-0042-0000137": depot - route - sequence
-    return parcel_id.split("-")[0]
+    # whole id, not the depot: HCM alone is ~45 % of parcels, so depot keys can never balance
+    return parcel_id
 
 
 def shard_of(key: str, n: int) -> int:
-    return hash(key) % n
+    # crc32 is the same in every process; built-in hash() of str is salted per process (PYTHONHASHSEED)
+    return zlib.crc32(key.encode()) % n
