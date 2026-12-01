@@ -4,14 +4,14 @@
 
 ## 1. Thông tin học viên
 
-- Họ và tên:
-- MSSV:
+- Họ và tên: Truong Duc Phat
+- MSSV: 2A202603757
 - Lớp:
 - Email:
-- Link repo bài nộp:
+- Link repo bài nộp: https://github.com/trdphat/K5-L3L4-Track2-DAY17-TruongDucPhat-2A202603757-GPU-Platform
 - Ngày học Day17 theo lịch lớp:
-- Môi trường S1 và laptop S2:
-- Nguồn S1: số đo GPU của mình hoặc fixture dự phòng; ghi rõ lựa chọn và lý do.
+- Môi trường S1 và laptop S2: S1 trên Colab Tesla T4 (driver 580.82.07, CUDA 13.0, torch 2.14.1+cu130); S2 trên laptop Windows 11, 12 CPU, Python 3.13
+- Nguồn S1: số đo GPU của mình trên Colab T4 (không dùng fixture)
 
 ## 2. Tóm tắt cách làm
 
