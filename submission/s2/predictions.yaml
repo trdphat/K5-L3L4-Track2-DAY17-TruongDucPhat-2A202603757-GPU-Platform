@@ -4,5 +4,5 @@
 # A number and one sentence of why. Wrong predictions cost nothing; missing reasoning does.
 n_workers: 8
 w1_route_cost:   {threads: 1.0, processes: 2.5, async: 2.5, why: "Python thuần giữ GIL nên threads không nhanh hơn; processes có GIL riêng nên nhanh hơn; async mình đoán cũng nhanh hơn một chút"}
-w2_checksum:     {threads: 1.0, processes: 1.0, async: 1.0, why: "chưa dự đoán được trước khi đo"}
-w3_remote_call:  {threads: 1.0, processes: 1.0, async: 1.0, why: "chưa dự đoán được trước khi đo"}
+w2_checksum:     {threads: 6.0, processes: 4.0, async: 1.0, why: "sha256 nhả GIL nên threads tận dụng đa nhân, processes tốn chi phí spawn, async 1 thread không song song được"}
+w3_remote_call:  {threads: 7.0, processes: 5.0, async: 7.5, why: "IO-bound, chờ mạng không cần CPU nên cả 3 cùng chờ được 8 request; processes chậm hơn do spawn, async ít tốn tài nguyên nhất"}
