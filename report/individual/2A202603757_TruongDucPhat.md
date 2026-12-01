@@ -6,10 +6,10 @@
 
 - Họ và tên: Truong Duc Phat
 - MSSV: 2A202603757
-- Lớp: Chưa được cung cấp; cần xác nhận lớp cụ thể trong K5, L3/L4.
-- Email: Chưa được cung cấp.
+- Lớp: L3L4-Track 2
+- Email: 26ai.phattd@vinuni.edu.vn
 - Link repo bài nộp: https://github.com/trdphat/K5-L3L4-Track2-DAY17-TruongDucPhat-2A202603757-GPU-Platform
-- Ngày học Day17 theo lịch lớp: Chưa được xác nhận từ lịch lớp/LMS.
+- Ngày học Day17 theo lịch lớp: 01/12/2026
 - Môi trường S1 và laptop S2: S1 trên Colab Tesla T4 (driver 580.82.07, CUDA 13.0, torch 2.14.1+cu130); S2 trên laptop Windows 11, 12 CPU, Python 3.13
 - Nguồn S1: số đo GPU của mình trên Colab T4 (không dùng fixture)
 
@@ -43,4 +43,4 @@ Các lỗi spawn/pickle và chia shard được sửa tại `974e5ef` bằng gua
 
 ## 7. Tài liệu tham khảo
 
-Code nền, benchmark và quy định lấy từ [repo đề bài VinUni-AI20k](https://github.com/VinUni-AI20k/K5-L3L4-Track2-Day17-GPU-Platform), còn dữ liệu lab là [CIFAR-10](https://cave.cs.toronto.edu/kriz/cifar.html) qua [prepare_data.py](../../lab/s1/prepare_data.py). Các phần giải thích tham khảo [CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/index.html), [Turing Compatibility](https://docs.nvidia.com/cuda/turing-compatibility-guide/) và [Turing Tuning Guide](https://docs.nvidia.com/cuda/turing-tuning-guide/index.html) cho S1; [NVIDIA GPU sharing](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html) và [Kueue ClusterQueue](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/) cho phương án chia sẻ GPU ở S3.
+Code nền, benchmark và quy định lấy từ [repo đề bài VinUni-AI20k](https://github.com/VinUni-AI20k/K5-L3L4-Track2-Day17-GPU-Platform), còn dữ liệu lab là [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) qua [prepare_data.py](../../lab/s1/prepare_data.py). Các phần giải thích tham khảo [CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/index.html), [Turing Compatibility](https://docs.nvidia.com/cuda/turing-compatibility-guide/) và [Turing Tuning Guide](https://docs.nvidia.com/cuda/turing-tuning-guide/index.html) cho S1; [NVIDIA GPU sharing](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html) và [Kueue ClusterQueue](https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/) cho phương án chia sẻ GPU ở S3.
