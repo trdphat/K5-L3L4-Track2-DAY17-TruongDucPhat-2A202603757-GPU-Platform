@@ -1,0 +1,49 @@
+# Section 3 · machine-readable half of the design. The checker recomputes every number here.
+# DESIGN.md explains WHY.
+app:
+  name: "LogiX-VN parcel classifier for 60 sorting stations"
+  one_line: "Camera ở mỗi trạm phân loại chụp ảnh kiện hàng trên băng chuyền; ResNet-18 (model ở S1) trả về loại kiện để điều khiển cửa rẽ"
+load:
+  peak_rps: 300       # 60 trạm × 5 ảnh/s
+  peak_to_avg: 3      # trung bình ~100 req/s
+  slo_p95_ms: 200
+  assumption_why: "60 trạm × 5 kiện/s (quy mô logistics toàn quốc); giờ cao điểm và đợt sale gấp 3 trung bình; SLO 200 ms để có kết quả trước khi kiện tới cửa rẽ"
+tiers:
+  - name: "gateway"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 114     # S2 W3 async, 8 in flight: 96 req / 0.838 s
+    target_util: 0.7
+    replicas_peak: 4         # ceil(300 / (114 × 0.7)) = ceil(3.76)
+    replicas_min: 2
+    latency_s: 0.06
+    in_flight: 18            # L = 300 × 0.06
+    cold_start_s: 5
+    scale_signal: "concurrency"
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: "classifier"
+    kind: "Deployment"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 18849   # S1 X_gpu_img_s (tag amp, batch 256, fp16, T4)
+    target_util: 0.5
+    replicas_peak: 1         # ceil(300 / (18849 × 0.5)) = ceil(0.03)
+    replicas_min: 1
+    latency_s: 0.02          # chờ gom batch ≤ 10 ms + tính ~10 ms (p95 S1 9.83 ms/batch 256)
+    in_flight: 6             # L = 300 × 0.02
+    cold_start_s: 60         # pull image + start container + T_cold 0.32 s (S1)
+    scale_signal: "queue_depth"
+    gpu: {type: T4, per_replica: 1, sharing: dedicated}
+evidence:
+  from_s1: {X_gpu_img_s: 18849.040990019497, T_cold_s: 0.3228211919995374}
+  from_s2: {queue_policy_p95_wait_s: 1, cpu_policy_p95_wait_s: 205}
+cost:
+  gpu_hour_usd: 0.45
+  gpu_hours_per_day_min: 24      # 1 T4 chạy 24/7
+  gpu_hours_per_day_peak: 24     # peak vẫn chỉ cần 1 T4
+  usd_per_1k_requests: 0.00125   # 24 × 0.45 = 10.8 USD/ngày ÷ (100 req/s × 86400 s = 8.64 M req)
+failure_modes:
+  - {what: "Ảnh mờ/thiếu sáng ở một trạm làm model phân loại sai, kiện đi nhầm cửa rẽ", detect: "tỉ lệ confidence < 0.5 theo từng station_id tăng đột biến", respond: "đẩy kiện của trạm đó sang luồng kiểm tra thủ công, báo kỹ thuật lau/chỉnh camera"}
+  - {what: "Pod classifier mới đang cold start (~60 s) khi tải tăng, request dồn hàng đợi quá SLO 200 ms", detect: "queue_depth và p95 latency vượt 200 ms; số pod Running nhưng chưa Ready", respond: "giữ replicas_min ấm, scale theo queue_depth thay vì CPU; tạm cho băng chuyền chạy chậm lại"}
+  - {what: "Mất kết nối mạng giữa trạm ở tỉnh và cluster, trạm không nhận được kết quả", detect: "gateway không nhận request từ station_id trong > 10 s; lỗi timeout phía trạm", respond: "trạm chuyển sang chế độ dự phòng: dồn kiện vào cửa 'chưa phân loại', đồng bộ lại khi có mạng"}

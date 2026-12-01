@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-classifier
+  labels: {app: parcel-classifier, tier: classifier}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: parcel-classifier}
+  template:
+    metadata:
+      labels: {app: parcel-classifier, tier: classifier}
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-tesla-t4
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      containers:
+        - name: classifier
+          image: registry.example.com/logix/parcel-classifier:1.0   # ResNet-18, pipeline tag amp (fp16, batch ≤ 256)
+          ports:
+            - {containerPort: 8080, name: http}
+          env:
+            - {name: MAX_BATCH, value: "256"}
+            - {name: MAX_BATCH_WAIT_MS, value: "10"}
+          resources:
+            requests: {cpu: "2", memory: 4Gi, nvidia.com/gpu: 1}
+            limits: {cpu: "2", memory: 4Gi, nvidia.com/gpu: 1}
+          startupProbe:          # cold start: weights load + first warm-up batch
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:        # /ready returns 200 only after weights are loaded and one warm-up batch ran on the GPU
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: parcel-classifier
+spec:
+  selector: {app: parcel-classifier}
+  ports:
+    - {port: 80, targetPort: http, name: http}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: parcel-classifier
+spec:
+  scaleTargetRef: {name: parcel-classifier}
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  cooldownPeriod: 300          # scale down slowly: a new pod costs ~60 s cold start
+  triggers:
+    - type: prometheus           # scale on waiting work, not CPU (S2: queue p95 wait 1 s vs CPU 205 s)
+      metadata:
+        serverAddress: http://prometheus.monitoring:9090
+        query: sum(classifier_queue_depth)
+        threshold: "512"
